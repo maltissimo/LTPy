@@ -1,9 +1,10 @@
 from ControlCenter.Control_Utilities import *
 from ControlCenter.Laser import *
 from ControlCenter.Measurement import *
-from ControlCenter.MotorControls import *
+from ControlCenter.MotorControls import MotorControls
 from ControlCenter.MultiThreading import WorkerThread
 from Graphics.Base_Classes_graphics.Measurements_GUI3 import *
+from Hardware.Detector import Camera
 from ControlCenter.CameraViewer_MT3 import *
 from Graphics.Base_Classes_graphics.RT_Dataplot import *
 
@@ -33,6 +34,8 @@ class MeasurementControls(QMainWindow):
             self.motors = MotorControls(shell = self.shell)
         if detector is not None:
             self.detector = detector
+        else:
+            self.detector = Camera()
 
         self.laser = Laser()
         self.measurement = Measurement()
@@ -59,11 +62,11 @@ class MeasurementControls(QMainWindow):
 
         # Dealing with the GUI:
         self.initCameraTab()
-        print("Camera tab inited")
+        #print("Camera tab inited")
         self.initHeightTab()
-        print("Height tab inited")
+        #print("Height tab inited")
         self.initSlopesTab()
-        print("Slopes tab inited")
+        #print("Slopes tab inited")
 
         self.gui.points_input.returnPressed.connect(self.get_points)
         self.gui.length_input.returnPressed.connect(self.get_length)
@@ -95,7 +98,7 @@ class MeasurementControls(QMainWindow):
         self.gui.stepsize_display.setText(str("Not set!"))
         self.gui.points_display.setText(str("Not set!"))
         self.gui.nrofscans_display.setText(str(self.nr_of_measurements_for_avg))
-        print("Main GUI logics Connected")
+        print("Main Measurement GUI logics Connected")
 
     def get_nr_of_averages(self):
         self.nr_of_measurements_for_avg = int(self.gui.nrofscans_input.text())
@@ -226,9 +229,11 @@ class MeasurementControls(QMainWindow):
         return True
 
     def print_attributes(self):
+        print(f"Measurement starting X position: {self.xStartPos}")
         print("Nr of measurement points: ", self.points + 1) # this is because one is measuring from position 0 up to X, so this is the number of intervals.
-        print("Measurement length: ", self.length)
-        print("Measurement stepsize: ", self.stepsize)
+        print(f"Measurement length:  {self.length/1000} mm")
+        print(f"Measurement stepsize:  {self.stepsize/1000} mm")
+
 
     def setxStartPos(self):
 
@@ -250,11 +255,11 @@ class MeasurementControls(QMainWindow):
             self.today = datetime.datetime.now().strftime("%H-%M_%Y%m%d")
 
         header = ""
-        header += "Date of measurement: " + self.today + "\n"
+        header += f"Date of measurement: {self.today}  \n"
         header += "Nr of camera grabs per point: " + str(self.nrofgrabs) + "\n"
         header += "Camera exposure time per point: " + str(
             self.camViewer.camera.camera.ExposureTime()) + " [\u00B5sec]\n"
-        header += "Number of scans for averaging: " + self.nr_of_measurements_for_avg
+        header += f"Number of scans for averaging:  {self.nr_of_measurements_for_avg} \n"
         header += "Length of measurement : " + str(MathUtils.um2mm(self.length)) + " [mm]\n"
         header += "Nr of measurement points + 1: " + str(self.points + 1) + "\n"
         header += "Stepsize of measurement: " + str(MathUtils.um2mm(self.stepsize)) + " [mm]\n"
@@ -346,15 +351,27 @@ class MeasurementControls(QMainWindow):
             h_bwd = (self.heights_bwd[i] if i < len(self.heights_bwd) else 0.0) if has_bwd else h_fwd
             h_avg = self.heightsarray[i] if i < len(self.heightsarray) else 0.0
 
-            row = [
-                f"{x_fwd:.4f}", f"{x_bwd:.4f}", f"{x_avg:.4f}",
-                f"{y_fwd:.4f}", f"{y_bwd:.4f}", f"{y_avg:.4f}",
-                f"{cx_fwd:.4f}", f"{cx_bwd:.4f}", f"{cx_avg:.4f}",
-                f"{cy_fwd:.4f}", f"{cy_bwd:.4f}", f"{cy_avg:.4f}",
-                f"{s_raw_fwd:.9e}", f"{s_raw_bwd:.9e}", f"{s_raw_avg:.9e}",
-                f"{s_err_fwd:.9e}", f"{s_err_bwd:.9e}", f"{s_err_avg:.9e}",
-                f"{h_fwd:.6e}", f"{h_bwd:.6e}", f"{h_avg:.6e}"
-            ]
+            if has_bwd:
+                row = [
+                    f"{x_fwd:.4f}", f"{x_bwd:.4f}", f"{x_avg:.4f}",
+                    f"{y_fwd:.4f}", f"{y_bwd:.4f}", f"{y_avg:.4f}",
+                    f"{cx_fwd:.4f}", f"{cx_bwd:.4f}", f"{cx_avg:.4f}",
+                    f"{cy_fwd:.4f}", f"{cy_bwd:.4f}", f"{cy_avg:.4f}",
+                    f"{s_raw_fwd:.9e}", f"{s_raw_bwd:.9e}", f"{s_raw_avg:.9e}",
+                    f"{s_err_fwd:.9e}", f"{s_err_bwd:.9e}", f"{s_err_avg:.9e}",
+                    f"{h_fwd:.6e}", f"{h_bwd:.6e}", f"{h_avg:.6e}"
+                ]
+                data_str += "\t".join(row) + "\n"
+            elif not has_bwd:
+                row = [
+                    f"{x_fwd:.4f}",
+                    f"{y_fwd:.4f}",
+                    f"{cx_fwd:.4f}",
+                    f"{cy_fwd:.4f}",
+                    f"{s_raw_fwd:.9e}",
+                    f"{s_err_fwd:.9e}",
+                    f"{h_fwd:.6e}"
+                ]
             data_str += "\t".join(row) + "\n"
 
         return data_str
@@ -381,16 +398,17 @@ class MeasurementControls(QMainWindow):
             self.averageY = 0.0
             image = None
 
-            for grab in range(self.nrofgrabs):
-                if not self.measurement_thread.running:
-                    return None
+            #for grab in range(self.nrofgrabs):
+            if not self.measurement_thread.running:
+                return None
 
-                image = self.camViewer.camera.grabdata()
-                if image is not None:
-                    #centroid = MathUtils.centroid(image)
-                    centroid = MathUtils.compute_ltp_centroid(image)
-                    self.averageX += centroid[0]
-                    self.averageY += centroid[1]
+            #image = self.camViewer.camera.grabdata()
+            image = self.camViewer.camera.acquire_averaged(num_frames=self.nrofgrabs)
+            if image is not None:
+                #centroid = MathUtils.centroid(image)
+                centroid = MathUtils.compute_ltp_centroid(image)
+                self.averageX += centroid[0]
+                self.averageY += centroid[1]
 
             if image is not None:
                 self.measurement_thread.update_signal.emit({
@@ -398,8 +416,8 @@ class MeasurementControls(QMainWindow):
                     "image": image
                 })
 
-            avg_cx = self.averageX / self.nrofgrabs
-            avg_cy = self.averageY / self.nrofgrabs
+            avg_cx = self.averageX #/ self.nrofgrabs
+            avg_cy = self.averageY #/ self.nrofgrabs
             slope = self.measurement.slope_calcX(avg_cy)
 
             rel_pos = mypos - self.xStartPos
@@ -691,7 +709,10 @@ class MeasurementControls(QMainWindow):
             print( f" Slopes-OnlyData saved into {filename2}, {filename3}")
 
     def on_start_pressed(self):
-        if self.measurement_thread is None or not self.measurement_thread.isRunning():
+        if self.measurement_thread is not None or self.measurement_thread.isRunning():
+            self.show_warning(title="Measurement Thread error",
+                              message="Looks like a measurement thread is running??")
+        elif self.measurement_thread is None or not self.measurement_thread.isRunning():
             self.run_backward = self.gui.run_backward_checkbox.isChecked()
             #Moving all the GUI-related pre-measurement ops here, in order to avoid clashes between GUI updates and worker threads
             self.gui.startButton.setEnabled(False)
@@ -707,7 +728,7 @@ class MeasurementControls(QMainWindow):
             self.camViewer.camera.set_exp_time(self.camViewer.camera.camera.ExposureTime())
             #print("Exposure time: ", self.camViewer.camera.camera.ExposureTime())
             #print("Number of grabs per point: ", self.nrofgrabs)
-            self.camViewer.camera.start_continuous_grabbing()
+            #self.camViewer.camera.start_continuous_grabbing()
             self.measurement_thread = WorkerThread(self.startMeasurement)
             self.measurement_thread.end_signal.connect(self.endmeasurement)
             self.measurement_thread.update_signal.connect(self.on_update)
@@ -721,7 +742,7 @@ class MeasurementControls(QMainWindow):
     def on_stop_pressed(self):
         if self.measurement_thread and self.measurement_thread.isRunning():
             self.measurement_thread.stop()
-            self.stopMeasurement()
+            self.endmeasurement()
 
     def on_update(self, data):
 
@@ -767,7 +788,7 @@ class MeasurementControls(QMainWindow):
             print(data["message"])
 
         if msg_type == "final_plot_update":
-            self.slopesarray_plot.clearPlot()
+            #self.slopesarray_plot.clearPlot()
             if hasattr(self, 'slopes_bwd_plot'):
                 self.slopes_bwd_plot.clearPlot()
             self.fittedslopes_plot.clearPlot()
@@ -792,7 +813,7 @@ class MeasurementControls(QMainWindow):
                 self.height_plot.clearPlot()
                 return
             x_data = data["x_array"]/1000
-            self.slopes_plot.updatePlotBatch(self.slopesarray_plot,x_data, data["raw_slopes"])
+            #self.slopes_plot.updatePlotBatch(self.slopesarray_plot,x_data, data["raw_slopes"])
             self.slopes_plot.updatePlotBatch(self.fittedslopes_plot,x_data, data["fitted_slopes"])
             self.height_plot.updatePlotBatch(self.heights, x_data, data["heights"])
             self.slopes_plot.forceAutoRange()
@@ -855,6 +876,8 @@ class MeasurementControls(QMainWindow):
         self.motors.messenger.resume()
         #Reset camera to original width and height: 20260121 MA
         self.camViewer.camera.reset_sensor()
+        if not self.camViewer.running:
+            self.camViewer.start_grab()
         self.clear_gui()
 
     def centroid_calculation(self, image):
@@ -1020,19 +1043,19 @@ class MeasurementControls(QMainWindow):
         slopes_layout.addWidget(self.slopes_plot)
         self.gui.Slopes_tab.setLayout(slopes_layout)
         self.slopes_plot.setLabels(bottom_label = "X position", bottom_units = "mm",
-                                   left_label="Fitted Slope", left_units = "rad",
-                                   right_label = "Raw Slope", right_units = "rad")
+                                   left_label="Fitted Slope", left_units = "rad")
+                                   #right_label = "Raw Slope", right_units = "rad")
         self.slopes_plot.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Expanding)
         #Two-lines plotting capability.
         # Forward raw slopes (Blue)
-        self.slopesarray_plot = MyPlot(color='b',
+        """self.slopesarray_plot = MyPlot(color='b',
                                        width=1,
                                        symbol='o',
                                        symbolSize=8,
                                        symbolBrush="b",
                                        symbolPen='b',
                                        name="Fwd Raw",
-                                       y_axis="right")
+                                       y_axis="right")"""
         # Backward raw slopes (Green)
         self.slopes_bwd_plot = MyPlot(color='g',
                                       width=1,
@@ -1052,23 +1075,23 @@ class MeasurementControls(QMainWindow):
                                         name="Fitted / Residual",
                                         y_axis="left")
 
-        self.slopes_plot.addPlot(self.slopesarray_plot)
+        #self.slopes_plot.addPlot(self.slopesarray_plot)
         self.slopes_plot.addPlot(self.slopes_bwd_plot)
         self.slopes_plot.addPlot(self.fittedslopes_plot)
         #print("slopes plot initialized")
 
     def initCameraTab(self):
-        print("Inside Init camera tab")
-        print("Instantiating detector...")
+        #print("Inside Init camera tab")
+        #print("Instantiating detector...")
         self.camViewer = CamViewer(self.detector)
 
-        print("Done!")
+        #print("Done!")
 
-        print("Adding camera to the main GUI...")
+        #print("Adding camera to the main GUI...")
 
         CamTabLayout = QtWidgets.QVBoxLayout(self.gui.cam_tab)
         CamTabLayout.addWidget(self.camViewer)
-        print("Done")
+        #print("Done")
 
         self.gui.cam_tab.setLayout(CamTabLayout)
 
@@ -1083,8 +1106,6 @@ class MeasurementControls(QMainWindow):
 
     def closeEvent(self, event):
         """Handle cleanup before closing the window."""
-        if hasattr(self, 'shell') and self.shell and getattr(self.shell, 'alive', False):
-            self.shell.close_connection()  # Close SSH connection if applicable
         if hasattr(self, 'camviewer') and self.camViewer.camera:
             self.camViewer.camera.closecam() #closes the Cam.
         event.accept()  # Allow the window to close

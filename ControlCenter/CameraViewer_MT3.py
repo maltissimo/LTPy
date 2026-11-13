@@ -145,17 +145,19 @@ class CamViewer(QMainWindow):
             if self.gui.centroid_checkBox.isChecked():
                 self.display_centroid(self.camera.frame)
 
+            if self.gui.Intensity_checkBox.isChecked():
+                self.display_intensity(self.camera.frame)
+
             self.plot_center_mark(self.camera.frame)
             self.display_image(self.camera.frame)
 
     def setAcqTime(self):
-        print(f"Exp time before {self.exposure_time}")
+        #print(f"Exp time before {self.exposure_time}")
         newtime = float(self.gui.AcqTLineEdit.text())
         self.exposure_time = newtime
-        print(f"Exp time after: {self.exposure_time}")
+        #print(f"Exp time after: {self.exposure_time}")
         self.camera.set_exp_time(self.exposure_time)
         self.set_exp_time_label_text()
-
 
     def plot_center_mark(self, image):
         #print("image.shape : ", image.shape)
@@ -209,6 +211,13 @@ class CamViewer(QMainWindow):
         # self.gui.centroidX_label.setText(str(centroidX))
         # self.gui.centroidY_label.setText(str(centroidY))
         # ==============================================================================
+    def display_intensity(self, nparray2D):
+        #Since Intensity is a property and a method of Measurement, it is passed from the caller:
+        fwhm_X, fwhm_Y = MathUtils.calc_2D_fwhm(nparray2D)
+        intensity = MathUtils.compute_spot_intensity(ndarray= nparray2D,
+                                                     fwhmX=fwhm_X,
+                                                     fwhmY=fwhm_Y)
+        self.gui.intensity_label.setText(str(intensity))
 
     def add_grid(self, image):
         """
@@ -230,6 +239,14 @@ class CamViewer(QMainWindow):
             cv2.line(image, (x, 0), (x, height), grid_color, line_thickness)
 
     def display_image(self, image):
+        if image is None:
+            return
+        if image.dtype != np.uint8:
+            # Scale/clip to 0-255 uint8 for Qt display
+            # If your camera is Mono8, pixel intensities are already in [0, 255] range
+            display_img = np.clip(image, 0, 255).astype(np.uint8)
+        else:
+            display_img = image
         #if len(image.shape) == 2:  # Color image (BGR)
         #    image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
         # Converting 12 bits (from camera) to 16 bits  for CV2:
@@ -241,11 +258,13 @@ class CamViewer(QMainWindow):
 
         #self.add_grid(image) this is rendered very badly.
 
-        height= image.shape[0]
-        width = image.shape[1]
+        if not display_img.flags["C_CONTIGUOUS"]:
+            display_img = np.ascontiguousarray(display_img)
+
+        height, width = display_img.shape[:2]
         bytes_per_line = width
         #bytes_per_line = 2* width <- this is for 16 bits greyscales
-        q_image = QImage(image.data, width, height, bytes_per_line, QImage.Format_Grayscale8)
+        q_image = QImage(display_img.data, width, height, bytes_per_line, QImage.Format_Grayscale8)
         pixmap = QPixmap.fromImage(q_image)
 
         # ==============================================================================

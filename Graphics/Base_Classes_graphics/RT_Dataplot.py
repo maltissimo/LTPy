@@ -106,10 +106,9 @@ class RealTime_plotter(QWidget):
         #self.plotWidget.getAxis('right').gridPen = grid_pen
         self.plotWidget.getAxis('bottom').gridPen = grid_pen
 
-        #Right Axis:
-        #self.plotWidget.getAxis('right').setPen(mypen)
-        #self.plotWidget.getAxis('right').setTickPen(mypen)
-        #self.plotWidget.getAxis('right').setTextPen(mypen)
+        #Killing all the prefixes:
+        for side in ('left', 'bottom', 'right'):
+            self.plotWidget.getAxis(side).enableAutoSIPrefix(False)
 
         #self.plotWidget.showGrid(x=True, y=True, alpha = 0.75)
         self.plotWidget.enableAutoRange('xy')

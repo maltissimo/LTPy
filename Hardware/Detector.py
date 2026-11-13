@@ -2,7 +2,7 @@ import pypylon.pylon as py
 
 from ControlCenter.MathUtils import mult_check
 import threading
-
+import numpy
 """
 Contains all the info necessary for the communication between Main Computer (MC) and CMOS detector (Det)
 
@@ -221,7 +221,7 @@ class Camera:
         #4. update internal attributes:
         self.width = self.camera.Width()
         self.height =  self.camera.Height()
-        #5. restart grabbing:
+        #5. restart grabbinme_fwhm = calc_2D_fwhm(me_image)g:
         if was_grabbing:
             self.start_continuous_grabbing()
 
@@ -239,3 +239,48 @@ class Camera:
 
         if was_grabbing:
             self.start_continuous_grabbing()
+
+    def acquire_averaged(self, num_frames=10, timeout_ms=1000):
+        """
+        Acquires N sequential frames using GrabStrategy_OneByOne and computes
+        the averaged floating-point frame for centroid / LTP profile computation.
+
+        :param num_frames: Number of frames to stack.
+        :param timeout_ms: Per-frame timeout in milliseconds.
+        :return: np.ndarray (float32) of shape (height, width), or None if acquisition fails.
+        """
+        with self.camera_lock:
+            was_grabbing = self.camera.IsGrabbing()
+            if was_grabbing:
+                self.camera.StopGrabbing()
+
+            accum_frame = None
+            grabbed = 0
+
+            try:
+                # Start finite grab sequence
+                self.camera.StartGrabbingMax(num_frames, py.GrabStrategy_OneByOne)
+
+                while self.camera.IsGrabbing():
+                    res = self.camera.RetrieveResult(timeout_ms, py.TimeoutHandling_ThrowException)
+                    if res.GrabSucceeded():
+                        img = res.Array
+                        if accum_frame is None:
+                            accum_frame = numpy.zeros(img.shape, dtype=numpy.float32)
+                        accum_frame += img
+                        grabbed += 1
+                    res.Release()
+
+                if grabbed > 0:
+                    accum_frame /= float(grabbed)
+
+            except Exception as e:
+                print(f"[Camera acquire_averaged] Error: {e}")
+                accum_frame = None
+
+            finally:
+                # Restore previous continuous state if required
+                if was_grabbing:
+                    self.start_continuous_grabbing()
+
+            return accum_frame

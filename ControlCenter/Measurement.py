@@ -1,4 +1,6 @@
 # Now the fun begins:
+import threading
+import time
 import math
 import os
 import numpy as np
@@ -140,17 +142,6 @@ class Measurement():
 
         return smoothed_array
 
-    def compute_spot_intensity(self, ndarray):
-        max_index = np.unravel_index(np.argmax(ndarray), ndarray.shape)
-        # back_sub = ndarray - np.min(ndarray)
-        # ROI definition around the max:
-        x_min, x_max = int(max_index[0]) - 150, int(max_index[0]) + 150
-        y_min, y_max = int(max_index[1]) - 150, int(max_index[1]) + 150
-        roi = ndarray[x_min:x_max, y_min:y_max]
-        # subtract background from the Region of Interest
-        back_sub = roi - np.min(roi)
-        intensity = np.sum(back_sub)
-        return(intensity)
 
     def figure_error(self, arrayX, arrayY):
         """
@@ -194,15 +185,70 @@ class Measurement():
         return
 
 
-"""class StabilityMeasurement(Measurement):
-    def __init__(self, *args, **kwargs):
-        super().__init__():
-        self.time_per_point = 1 # 1 second per point
-        self.length = 0.0
-        self.points = 100 # adding a default seems sane
-        self.stepsize = 0.0 # we don't want to move the stage
-        self.today = datetime.datetime.now().strftime("%H-%M_%Y%m%d")
-        self.directory = os.path.expanduser("~")"""
+class StabilityMeasurement():
+    def __init__(self,  lock = None, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._stop_event = threading.Event()
+        self._thread = None
+        self._lock = lock if lock is not None else threading.RLock()
+        self.data = []
+
+    @property
+    def is_running(self):
+        return self._thread is not None and self._thread.is_alive()
+
+    def stability_measurement(self, interval_sec, duration_sec,
+                              on_tick, on_finished=None, on_error=None):
+        """
+        on_tick(timestamp): called every interval_sec from the worker thread
+        on_finished(): called once when the loop ends (stopped or duration reached)
+        on_error(exc): called if on_tick raises
+        """
+        if self._thread is not None and self._thread.is_alive():
+            raise RuntimeError("Stability measurement already running!")
+        self._stop_event.clear()
+        self._thread = threading.Thread(
+            target=self._run_loop,
+            args=(interval_sec, duration_sec, on_tick, on_finished, on_error),
+            daemon=True,
+        )
+        self._thread.start()
+
+    def _run_loop(self, interval_sec, duration_sec, on_tick, on_finished, on_error):
+
+        start_time = time.monotonic()
+        next_call = start_time
+        try:
+            while not self._stop_event.is_set():
+                now = time.monotonic()
+                if now - start_time >= duration_sec:
+                    break
+                with self._lock:
+                    point = on_tick(timestamp = now - start_time)
+                if point is not None:
+                    self.data.append(point)
+                next_call += interval_sec
+                sleep_time = max(0.0, next_call - time.monotonic())
+                if self._stop_event.wait(timeout=sleep_time):
+                    break
+        except Exception as exc:
+            if on_error is not None:
+                on_error(exc)
+            else:
+                raise
+        finally:
+            self._stop_event.set()
+            if on_finished is not None:
+                on_finished(list(self.data))
+
+    def request_stop(self):
+        self._stop_event.set()
+
+    def stop(self):
+        self._stop_event.set()
+        if self._thread is not None:
+            self._thread.join(timeout = 5.0)
+
 
 class Mirror():
     def __init__(self):

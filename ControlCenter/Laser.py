@@ -41,6 +41,7 @@ class LaserControl(QtWidgets.QMainWindow):
         self.monitor_thread.begin_signal.connect(lambda: print("Monitoring started"))
         self.monitor_thread.end_signal.connect(lambda: print("Monitoring Stopped"))
         self.monitor_thread.start()
+        self.setConstantCurrent()
 
     def check_op_status(self):
         """
@@ -48,12 +49,21 @@ class LaserControl(QtWidgets.QMainWindow):
         :return:
         """
         op_status = self.source.serialmessage(isLASOPMODE)
+        print(f"Current Obis Laser operating status: {op_status}")
         self.gui.sel_const_cur.blockSignals(True)
         self.gui.sel_const_pow.blockSignals(True)
-        if op_status == "CWC":
-            self.gui.sel_const_cur.click()
-        elif op_status == "CWP":
+        if op_status == "CWP":
             self.gui.sel_const_pow.click()
+        elif op_status == "CWC":
+            self.gui.sel_const_cur.click()
+
+        #setting default op mode into CWC
+        if op_status != "CWC":
+            self.gui.sel_const_cur.click()
+            self.setConstantCurrent()
+            print("Default laser operational mode set to Constant Current")
+        """elif op_status == "CWP":
+            self.gui.sel_const_pow.click()"""
 
 
     def update_gui(self, status):
@@ -126,6 +136,7 @@ class LaserControl(QtWidgets.QMainWindow):
         self.gui.power_input_field.clear()
         self.source.set_power(mypower)
         self.gui.power_preset_display.setText(str(1000*mypower))
+
 
     def setConstantCurrent(self):
         if self.gui.sel_const_cur.isChecked():

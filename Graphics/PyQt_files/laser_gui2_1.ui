@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>540</width>
-    <height>219</height>
+    <width>493</width>
+    <height>223</height>
    </rect>
   </property>
   <property name="font">
@@ -44,7 +44,7 @@
      <rect>
       <x>1</x>
       <y>0</y>
-      <width>537</width>
+      <width>477</width>
       <height>217</height>
      </rect>
     </property>
@@ -62,36 +62,8 @@
          <property name="title">
           <string>Laser Controls</string>
          </property>
-         <layout class="QGridLayout" name="gridLayout_4">
-          <property name="leftMargin">
-           <number>0</number>
-          </property>
-          <property name="topMargin">
-           <number>0</number>
-          </property>
-          <property name="rightMargin">
-           <number>0</number>
-          </property>
-          <property name="bottomMargin">
-           <number>0</number>
-          </property>
-          <property name="spacing">
-           <number>5</number>
-          </property>
-          <item row="0" column="2">
-           <widget class="QRadioButton" name="sel_const_pow">
-            <property name="sizePolicy">
-             <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-              <horstretch>0</horstretch>
-              <verstretch>0</verstretch>
-             </sizepolicy>
-            </property>
-            <property name="text">
-             <string>CWP</string>
-            </property>
-           </widget>
-          </item>
-          <item row="0" column="0" colspan="2">
+         <layout class="QGridLayout" name="gridLayout_2">
+          <item row="0" column="0">
            <widget class="MyPushButton" name="pushButton">
             <property name="sizePolicy">
              <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
@@ -110,27 +82,20 @@
             </property>
            </widget>
           </item>
-          <item row="2" column="0" colspan="2">
-           <widget class="MyLabel" name="power_level_label">
+          <item row="0" column="1">
+           <widget class="QRadioButton" name="sel_const_pow">
+            <property name="sizePolicy">
+             <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+              <horstretch>0</horstretch>
+              <verstretch>0</verstretch>
+             </sizepolicy>
+            </property>
             <property name="text">
-             <string>Input power (mW)</string>
+             <string>CWP</string>
             </property>
            </widget>
           </item>
-          <item row="4" column="0">
-           <widget class="MyLabel" name="power_preset_display">
-            <property name="minimumSize">
-             <size>
-              <width>0</width>
-              <height>27</height>
-             </size>
-            </property>
-            <property name="text">
-             <string/>
-            </property>
-           </widget>
-          </item>
-          <item row="1" column="2">
+          <item row="1" column="1">
            <widget class="QRadioButton" name="sel_const_cur">
             <property name="sizePolicy">
              <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
@@ -143,7 +108,17 @@
             </property>
            </widget>
           </item>
-          <item row="3" column="0" colspan="2">
+          <item row="2" column="0">
+           <widget class="MyLabel" name="power_level_label">
+            <property name="text">
+             <string>Input power (mW)</string>
+            </property>
+           </widget>
+          </item>
+          <item row="2" column="1">
+           <widget class="MyQLineEdit" name="power_input_field"/>
+          </item>
+          <item row="3" column="0">
            <widget class="MyLabel" name="power_preset_label">
             <property name="sizePolicy">
              <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
@@ -156,8 +131,18 @@
             </property>
            </widget>
           </item>
-          <item row="2" column="2">
-           <widget class="MyQLineEdit" name="power_input_field"/>
+          <item row="3" column="1">
+           <widget class="MyLabel" name="power_preset_display">
+            <property name="minimumSize">
+             <size>
+              <width>0</width>
+              <height>0</height>
+             </size>
+            </property>
+            <property name="text">
+             <string/>
+            </property>
+           </widget>
           </item>
          </layout>
         </widget>
@@ -190,7 +175,7 @@
          <number>0</number>
         </property>
         <property name="spacing">
-         <number>2</number>
+         <number>5</number>
         </property>
         <item row="3" column="0" colspan="3">
          <widget class="MyLabel" name="wavelength_label">
@@ -246,8 +231,8 @@
           </property>
           <property name="minimumSize">
            <size>
-            <width>70</width>
-            <height>24</height>
+            <width>0</width>
+            <height>0</height>
            </size>
           </property>
           <property name="lineWidth">
@@ -278,8 +263,8 @@
           </property>
           <property name="minimumSize">
            <size>
-            <width>70</width>
-            <height>24</height>
+            <width>0</width>
+            <height>0</height>
            </size>
           </property>
           <property name="lineWidth">
@@ -402,8 +387,8 @@
           </property>
           <property name="minimumSize">
            <size>
-            <width>70</width>
-            <height>24</height>
+            <width>0</width>
+            <height>0</height>
            </size>
           </property>
           <property name="lineWidth">
@@ -451,15 +436,15 @@
    <header location="global">Graphics.BaseClasses</header>
   </customwidget>
   <customwidget>
+   <class>MyFrame</class>
+   <extends>QFrame</extends>
+   <header>BaseClasses.py</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
    <class>MyIndicator</class>
    <extends>QLabel</extends>
    <header location="global">Graphics.BaseClasses</header>
-  </customwidget>
-  <customwidget>
-   <class>MyFrame</class>
-   <extends>QFrame</extends>
-   <header location="global">Graphics.BaseClasses</header>
-   <container>1</container>
   </customwidget>
   <customwidget>
    <class>MyTextBrowser</class>

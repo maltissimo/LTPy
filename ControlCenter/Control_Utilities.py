@@ -1,8 +1,9 @@
 from PyQt5.QtWidgets import QWidget, QInputDialog, QLineEdit, QDialog, QVBoxLayout, QLabel, QDialogButtonBox
-
+import os
 from Communication import MCG_TCP
 from Hardware import Source, Motors # , Detector
 from ControlCenter.MultiThreading import *
+from PyQt5.QtWidgets import QFileDialog
 
 def get_last_commit_date():
     import subprocess
@@ -27,6 +28,66 @@ def console_welcome():
     welcome += "###############################################\n"
     return(welcome)
 
+def pretty_printing( *arrays):
+    """
+    Printing data in a decent format for saving.
+    :param array1: a 1D np array, size N
+    :param array2: a 1D np array, size N
+    :return: a tab formatted text, ready to be saved
+    """
+    if not arrays:
+        return ""
+    text = ""
+
+    # Calculate the minimum length among all provided arrays to avoid IndexError
+    min_len = min(len(arr) for arr in arrays)
+
+    # Original unsafe loop commented out:
+    # for i in range(len(arrays[0])):
+
+    # New safe loop:
+    for i in range(min_len):
+        row = []
+        for array in arrays:
+            val = array[i]
+            try:
+                # Try to format as a float with 10 decimal places
+                formatted_val = "{:.10f}".format(float(val))
+                row.append(formatted_val)
+            except (ValueError, TypeError):
+                # If conversion fails, fallback to string representation
+                row.append(str(val))
+        text += "\t".join(row) + "\n"
+    return (text)
+def get_save_directory():
+    options = QFileDialog.Options()
+    options |= QFileDialog.DontUseNativeDialog
+    options |= QFileDialog.ShowDirsOnly
+
+    directory = QFileDialog.getExistingDirectory(
+        None,
+        "Select Directory",
+        os.path.expanduser("~"),
+        options = options
+    )
+    return directory
+    #print(self.directory)
+
+def save_data(directory, filename, text):
+    if directory is not None:
+        filename = os.path.join(directory, filename)
+        with open(filename, "w", encoding="utf-8") as f:
+            f.write(text)
+    else:
+        print("No directory selected")
+
+def show_warning(self, title, message):
+    warning = myWarningBox(
+        title=title,
+        message=message,
+        parent=self
+    )
+    warning.show_warning()
 
 class Utilities():
 
@@ -180,7 +241,7 @@ class SSHConnectionManager:
         )
 
         try:
-            print("Opening SSH connection...")
+            print("Opening connection...")
             self.connection.openssh()
             print("Connected!")
 
@@ -205,5 +266,6 @@ class SSHConnectionManager:
 
     def get_connection(self):
         return self.connection
+
 
 

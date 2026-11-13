@@ -1,0 +1,42 @@
+
+OBJECT NAME                    | CLASS
+-------------------------------------------------------
+Stability_measurements         | QMainWindow
+centralwidget                  | QWidget
+verticalLayout_7               | QVBoxLayout
+Stab_meas                      | QTabWidget
+cam_tab                        | QWidget
+stab_meas_tab                  | QWidget
+verticalLayout_8               | QVBoxLayout
+splitter                       | QSplitter
+centroid_HOR_splitter          | QSplitter
+centroidX_vsTime               | QFrame
+centroidY_vsTime               | QFrame
+pos_HOR_splitter               | QSplitter
+xPos_vsTime                    | QFrame
+yPos_vsTime                    | QFrame
+frame                          | QFrame
+verticalLayout                 | QVBoxLayout
+frame_2                        | QFrame
+verticalLayout_9               | QVBoxLayout
+gridLayout                     | QGridLayout
+stopButton_2                   | MyPushButton
+time_steps_label               | MyLabel
+meas_step_display              | MyLabel
+startButton_2                  | MyPushButton
+time_points_display            | MyLabel
+time_steps_display             | MyLabel
+time_points_input              | MyQLineEdit
+savealldata_2                  | QCheckBox
+meas_step_label                | MyLabel
+minutes_duration_input         | MyQLineEdit
+time_steps_input               | MyQLineEdit
+minutes_duration_label         | MyLabel
+nrofgrabs_label                | MyLabel
+min_duration_display           | MyLabel
+time_points_label              | MyLabel
+nrofgrabs_display              | MyLabel
+nrofgrabs_input                | MyQLineEdit
+menubar                        | QMenuBar
+menuFile                       | QMenu
+menuHelp                       | QMenu

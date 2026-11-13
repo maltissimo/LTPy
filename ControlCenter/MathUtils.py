@@ -185,6 +185,48 @@ def compute_ltp_centroid(image, roi_half_width=150, soft_power=1.15):
 
     return np.array([global_r, global_c])
 
+
+def compute_spot_intensity(ndarray,
+                           fwhmX,
+                           fwhmY,
+                           radius_factor = 2.0):
+    """max_index = np.unravel_index(np.argmax(ndarray), ndarray.shape)
+    # back_sub = ndarray - np.min(ndarray)
+    # ROI definition around the max:
+    x_min, x_max = int(max_index[0]) - 150, int(max_index[0]) + 150
+    y_min, y_max = int(max_index[1]) - 150, int(max_index[1]) + 150
+    roi = ndarray[x_min:x_max, y_min:y_max]"""
+    roi = compute_ltp_centroid(ndarray) # this is an array
+    cr, cc = roi[0], roi[1]
+    fwhm = np.sqrt(fwhmX**2 + fwhmY**2)
+    radius = radius_factor * fwhm
+    int_radius = int(np.ceil(radius))
+    h, w = ndarray.shape
+    r_min = max(0, int(cr) - int_radius)
+    r_max = min(h, int(cr) + int_radius +1)
+    c_min = max(0, int(cc) - int_radius)
+    c_max = min(w, int(cc) + int_radius + 1)
+
+    sub_img = ndarray[r_min:r_max, c_min:c_max]
+
+    # 2. Local coordinate grid centered at floating subpixel centroid
+    y, x = np.ogrid[r_min:r_max, c_min:c_max]
+    dist_sq = (y - cr) ** 2 + (x - cc) ** 2
+
+    # 3. Circular beam mask
+    mask = dist_sq <= (radius ** 2)
+    # 4. Background estimation from the annular perimeter / corners of this box
+    # Pixels outside the circular aperture provide the immediate local baseline
+    bg_mask = ~mask
+    if np.any(bg_mask):
+        bg = float(np.mean(sub_img[bg_mask]))
+    else:
+        bg = 0.0
+    # 5. Integrated flux: Sum(I - bg) over the aperture
+    beam_sum = float(np.sum(sub_img[mask], dtype=np.float64))
+    n_pix = np.count_nonzero(mask)
+
+    return max(0.0, beam_sum - n_pix * bg)
 def splitimage( nparray2D):
     """"
     This is used to provide arrays of a laser image (i.e. a spot).

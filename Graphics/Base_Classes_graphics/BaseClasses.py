@@ -205,7 +205,7 @@ class MyGroupBox(QGroupBox):
         super().setGeometry(rect)
 
 class MyQLineEdit(QLineEdit):
-    enter_pressed = pyqtSignal()
+
     def __init__(self, parent=None, *args, **kwargs):
         super().__init__(parent)
         self.initialize()
@@ -219,14 +219,8 @@ class MyQLineEdit(QLineEdit):
     def get_dimensions(self):
         return (self.width(), self.height())
 
-    def keyPressEvent(self, event):
-        if event.key() == Qt.Key_Return or event.key() == Qt.Key_Enter:
-            self.enter_pressed.emit()
-        else:
-            super().keyPressEvent(event)
-
     def on_enter_pressed(self):
-        text = self.toPlainText()
+        text = self.text()
         return(text)
 
     """def setGeometry(self, rect):

@@ -17,6 +17,7 @@ from ControlCenter.Control_Utilities import console_welcome
 from PyQt5.QtCore import QObject, pyqtSignal
 from ControlCenter.MeasurementControls2 import *
 from ControlCenter.Alignment_Utilities import *
+from ControlCenter.Stability_Controls import *
 from PyQt5.QtCore import QObject, pyqtSignal
 from Hardware.Detector import Camera
 from Graphics.Base_Classes_graphics.MainLTPyApp_GUI import Ui_LTPy
@@ -70,7 +71,7 @@ class LTPyStartupWindow(QMainWindow):
         self.ui.MotorsButton.clicked.connect(self.show_motor_controls)
         self.ui.QuitButton.clicked.connect(self.quit_application)
 
-        self.setWindowTitle("LTPy - Widget Launcher")
+        self.setWindowTitle("LTPy - Launcher")
 
     def show_measurement_controls(self):
         if hasattr(self.main_app, "controls") and self.main_app.controls:
@@ -83,13 +84,14 @@ class LTPyStartupWindow(QMainWindow):
             print("Measurement controls not initialized")
 
     def show_stability_measurement(self):
-        pass
-        """
-        passing for the minute
-        if hasattr(self.main_app, "stability_meas"):
-            self.main_app.stability_meassurement.show()
+        if hasattr(self.main_app, "stability_meas") and self.main_app.stability_meas:
+            self.main_app.stability_meas.show()
+            self.show_laser_controls()
+            self.show_motor_controls()
+            self.main_app.stability_meas.raise_()
+            #self.main_app.activateWindow()
         else:
-            pass"""
+            print("Stability measurement not initialized")
     def show_laser_controls(self):
         if hasattr(self.main_app, "laser") and self.main_app.laser:
             self.main_app.laser.show()
@@ -155,30 +157,48 @@ class MainLTPApp:
     def initialize_controls(self, shared_connection, camera):
         try:
             print("Initializing controls...")
+            print()
             self.motor_controls = MotorControls(shell = shared_connection)
             print()
-            print("Motor Controls Initialized")
+            print("Motor Controls initialized")
+            print("-------------------------------")
 
+            print("Initializing OBIS laser controls...")
+            print()
             self.laser = LaserControl()
             print()
-            print("Laser Controls Initialized")
+            print("Laser Controls initialized")
+            print("-------------------------------")
 
+            print("Initializing Basler Camera controls... ")
+            print()
+            self.camera_controls = CamViewer(detector=camera)
+            print()
+            print("Basler camera controls initialized")
+            print("-------------------------------")
+
+            print("Initializing measurement controls...")
             self.controls = MeasurementControls(shell = shared_connection,
-                                                motors = self.motor_controls, detector = camera)
+                                                motors = self.motor_controls,
+                                                detector = camera)
             print()
-            print("Measurement Controls Initialized")
+            print("Measurement Controls initialized")
+            print("-------------------------------")
 
-            self.camera_controls = CamViewer(detector= camera)
+            print("Initializing stability measurement controls...")
             print()
-            print("Camera Controls Initialized")
+            self.stability_meas = StabControls(
+                shell = shared_connection,
+                motors = self.motor_controls,
+                detector = camera
+            )
+            print()
+            print("Stability Measurement initialized")
+            print("-------------------------------")
 
-            self.stability_meas = StabilityMeasurement()
+            """self.autoaligner = Aligner()
             print()
-            print("Stability Measurement Initialized")
-
-            self.autoaligner = Aligner()
-            print()
-            print("AutoAligner Initialized")
+            print("AutoAligner Initialized")"""
 
         except Exception as e:
             error_msg = f"Error initializing controls: {str(e)}"
