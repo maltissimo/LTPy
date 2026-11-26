@@ -180,7 +180,6 @@ class MeasurementControls(QMainWindow):
         if self.laser.is_on != 'ON':
             self.show_warning(title = "Laser Warning!", message = "Laser is currently off, turning it on")
             self.laser.turnON(isLASON)
-            return True
 
         if self.points != 0 and self.stepsize != 0.0 and self.length == 0.0:
             self.length = self.points * self.stepsize
@@ -255,24 +254,24 @@ class MeasurementControls(QMainWindow):
             self.today = datetime.datetime.now().strftime("%H-%M_%Y%m%d")
 
         header = ""
-        header += f"Date of measurement: {self.today}  \n"
-        header += "Nr of camera grabs per point: " + str(self.nrofgrabs) + "\n"
-        header += "Camera exposure time per point: " + str(
+        header += f"# Date of measurement: {self.today}  \n"
+        header += "# Nr of camera grabs per point: " + str(self.nrofgrabs) + "\n"
+        header += "# Camera exposure time per point: " + str(
             self.camViewer.camera.camera.ExposureTime()) + " [\u00B5sec]\n"
-        header += f"Number of scans for averaging:  {self.nr_of_measurements_for_avg} \n"
-        header += "Length of measurement : " + str(MathUtils.um2mm(self.length)) + " [mm]\n"
-        header += "Nr of measurement points + 1: " + str(self.points + 1) + "\n"
-        header += "Stepsize of measurement: " + str(MathUtils.um2mm(self.stepsize)) + " [mm]\n"
-        header += "Laser intensity preset: " + str(float(self.laser.pow_level) * 1000) + " [mW]\n"
-        header += "Slope RMS: {{slope_rms}} [\u00B5rad]\n"
-        header += "Height RMS: {{height_rms}} [\u00B5m]\n"
-        header += "Radius from fit: {{radius}} [m]\n"
+        header += f"# Number of scans for averaging:  {self.nr_of_measurements_for_avg} \n"
+        header += "# Length of measurement : " + str(MathUtils.um2mm(self.length)) + " [mm]\n"
+        header += "# Nr of measurement points + 1: " + str(self.points + 1) + "\n"
+        header += "# Stepsize of measurement: " + str(MathUtils.um2mm(self.stepsize)) + " [mm]\n"
+        header += "# Laser intensity preset: " + str(float(self.laser.pow_level) * 1000) + " [mW]\n"
+        header += "# Slope RMS: {{slope_rms}} [\u00B5rad]\n"
+        header += "# Height RMS: {{height_rms}} [\u00B5m]\n"
+        header += "# Radius from fit: {{radius}} [m]\n"
 
 
         if self.run_backward:
             # 21 Columns: FWD, BWD, AVG for each of the 7 attributes if self.run_backward = True
             cols = [
-                "X [FWD] position", "X [BWD] position", "X [AVG] position",
+                "# X [FWD] position", "X [BWD] position", "X [AVG] position",
                 "Y [FWD] position", "Y [BWD] position", "Y [AVG] position",
                 "CentroidX [FWD]", "CentroidX [BWD]", "CentroidX [AVG]",
                 "CentroidY [FWD]", "CentroidY [BWD]", "CentroidY [AVG]",
@@ -280,14 +279,14 @@ class MeasurementControls(QMainWindow):
                 "Slope Error [FWD][rad]", "Slope Error [BWD][rad]", "Slope Error [AVG][rad]",
                 "Height [FWD][\u00B5m]", "Height [BWD][\u00B5m]", "Height [AVG][\u00B5m]"
             ]
-            header += "\t".join(cols) + "\n\n"
+            header += "\t".join(cols) + "#\n#\n"
         elif not self.run_backward:
             # This is in case the system scans only forward.
             cols = [
-                "X position", "Y Position", "Centroid X", "Centroid Y", "Raw Slope[rad]",
+                "# X position", "Y Position", "Centroid X", "Centroid Y", "Raw Slope[rad]",
                 "Slope Error[rad]", "Height[µm]"
             ]
-            header += "\t".join(cols) + "\n\n"
+            header += "\t".join(cols) + "#\n#\n"
         return header
 
     def getXposfromfull(self):
@@ -361,7 +360,7 @@ class MeasurementControls(QMainWindow):
                     f"{s_err_fwd:.9e}", f"{s_err_bwd:.9e}", f"{s_err_avg:.9e}",
                     f"{h_fwd:.6e}", f"{h_bwd:.6e}", f"{h_avg:.6e}"
                 ]
-                data_str += "\t".join(row) + "\n"
+                #data_str += "\t".join(row) + "\n"
             elif not has_bwd:
                 row = [
                     f"{x_fwd:.4f}",
@@ -483,41 +482,9 @@ class MeasurementControls(QMainWindow):
         self.measurement_thread.update_signal.emit({"type": "stop_measurement"})
         self.measurement_thread.update_signal.emit(STOP_WARNING)
         return
-    #Moved to the Measurment.py module
-    def _measurement_diagnostics(self,
-                                 pos_forward,
-                                 pos_backward,
-                                 slopes_forward,
-                                 slopes_backward_rev,
-                                 ):
-
-        pos_diff = pos_forward - pos_backward[::-1]
-        print("Max positional discrepancy between FWD and BWD:", np.max(np.abs(pos_diff)))
-
-        fit_fwd, rad_fwd = MathUtils.my_fit(pos_forward, slopes_forward, order=1)
-        err_fwd = slopes_forward - fit_fwd
-
-        fit_bwd, rad_bwd = MathUtils.my_fit(pos_backward[::-1], slopes_backward_rev, order=1)
-        err_bwd = slopes_backward_rev - fit_bwd
-
-        rms_fwd = 1e6 * MathUtils.RMS(self.measurement.FOP_smoothing(err_fwd))
-        rms_bwd = 1e6 * MathUtils.RMS(self.measurement.FOP_smoothing(err_bwd))
-
-        err_avg = 0.5 * (err_fwd + err_bwd)
-        rms_avg_detrended = 1e6 * MathUtils.RMS(self.measurement.FOP_smoothing(err_avg))
-
-        print(f"\n--- DIAGNOSTICS ---")
-        print(f"FWD Detrended RMS:     {rms_fwd:.3f} \u00B5rad (R = {rad_fwd / 1e6:.3f} m)")
-        print(f"BWD Detrended RMS:     {rms_bwd:.3f} \u00B5rad (R = {rad_bwd / 1e6:.3f} m)")
-        print(f"Avg of Detrended RMS:  {rms_avg_detrended:.3f} \u00B5rad")
-        print(f"Max coordinate offset: {np.max(np.abs(pos_forward - pos_backward[::-1])):.2f} \u00B5m")
-        print(f"-------------------\n")
-        # =====================================================================
-        return
 
     def startMeasurement(self):
-        if not self.conditions_check():
-            return
+
 
         self.measurement_thread.update_signal.emit({"type": "print_attributes"})
         self.header_str = self.writeheader()
@@ -542,7 +509,7 @@ class MeasurementControls(QMainWindow):
         })
         fwd_data = self._run_single_scan(direction="FORWARD")
         if fwd_data is None:
-            self._no_data(self)
+            self._no_data()
             return
 
         self.pos_fwd, self.slopes_fwd, self.y_fwd, self.cx_fwd, self.cy_fwd = fwd_data
@@ -709,7 +676,9 @@ class MeasurementControls(QMainWindow):
             print( f" Slopes-OnlyData saved into {filename2}, {filename3}")
 
     def on_start_pressed(self):
-        if self.measurement_thread is not None or self.measurement_thread.isRunning():
+        if not self.conditions_check():
+            return
+        if self.measurement_thread is not None and self.measurement_thread.isRunning():
             self.show_warning(title="Measurement Thread error",
                               message="Looks like a measurement thread is running??")
         elif self.measurement_thread is None or not self.measurement_thread.isRunning():

@@ -270,7 +270,7 @@ class RealTime_plotter(QWidget):
         :param units: units needed for the label, i.e. urad for the slope.
         :return:
         """
-        mylabel =  str(type) +  " : " + str(value) + "[" + str (units) + "]"
+        mylabel =  f"{type} {value} [{units}]"
         return mylabel
 
 

@@ -48,14 +48,18 @@ class LaserControl(QtWidgets.QMainWindow):
         Checking laser conditions at class initialization
         :return:
         """
-        op_status = self.source.serialmessage(isLASOPMODE)
+        op_status = self.source.op_mode
         print(f"Current Obis Laser operating status: {op_status}")
         self.gui.sel_const_cur.blockSignals(True)
         self.gui.sel_const_pow.blockSignals(True)
-        if op_status == "CWP":
-            self.gui.sel_const_pow.click()
-        elif op_status == "CWC":
-            self.gui.sel_const_cur.click()
+        try:
+            if op_status == "CWP":
+                self.gui.sel_const_pow.setChecked(True)
+            else:
+                self.gui.sel_const_cur.setChecked(True)
+        finally:
+            self.gui.sel_const_cur.blockSignals(False)
+            self.gui.sel_const_pow.blockSignals(False)
 
         #setting default op mode into CWC
         if op_status != "CWC":
@@ -131,11 +135,12 @@ class LaserControl(QtWidgets.QMainWindow):
             self.source.is_on = "ON"
 
     def setLaserPower(self):
-        mypower = float(self.gui.power_input_field.text())/1000
-        print(f"Set power to: {mypower}  ")# this is in mW from user now.
+        mypower = float(self.gui.power_input_field.text())
+        print(f"Seting power from GUI to: {mypower}  ")# this is in mW from user now.
         self.gui.power_input_field.clear()
+        mykeep = self.gui.sel_const_pow.isChecked()
         self.source.set_power(mypower)
-        self.gui.power_preset_display.setText(str(1000*mypower))
+        self.gui.power_preset_display.setText(f"{mypower:.2f}")
 
 
     def setConstantCurrent(self):

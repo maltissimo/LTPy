@@ -3,49 +3,24 @@ from Communication.MCL import *
 
 
 class Laser (SerialConn):
-    def         __init__(self, comms_on = "OFF", is_on = 'OFF', wlength = 0.0,
-                         pow_level = None,
-                         cur_level = None,
-                         p_low_lim = None,
-                         p_high_lim = None,
-                         op_mode = None):
+    def __init__(self, comms_on="OFF", is_on="OFF", wlength=0.0,
+                 pow_level=None, cur_level=None,
+                 p_low_lim=None, p_high_lim=None, op_mode=None):
         super().__init__()
         self.comms_on = comms_on
-        self.is_on = self.serialmessage(isLASON)
-        self.wlength = wlength
-        self.pow_level = pow_level
-        self.cur_level = cur_level
-        self.p_low_lim = p_low_lim
-        self.p_high_lim = p_high_lim
-        self.op_mode = op_mode
+        self.is_on = self.serialmessage(isLASON).strip()
 
-        if self.comms_on == "OFF":
-            response = self.serialmessage(isHSHAKE)
-            if response == 'OFF':
-                self.serialsend(self.turnON(HSHAKE))
-        else:
-            self.comms_on = 'ON'
-        """else:
-            self.comms = 'OFF'
-"""
+        response = self.serialmessage(isHSHAKE).strip()
+        if response == "OFF":
+            self.turnON(HSHAKE)
+        self.comms_on = "ON"
 
-        if self.wlength == wlength:
-            self.wlength = self.serialmessage(isWLENGTH)
-
-        if self.pow_level == pow_level:
-            self.pow_level = self.serialmessage(isOUTPOWLEVEL)
-
-        if self.cur_level == cur_level:
-            self.cur_level = self.serialmessage(isOUTCURLEVEL)
-
-        if self.p_low_lim == p_low_lim:
-            self.p_low_lim = self.serialmessage(isPOWLOWLIM)
-
-        if self.p_high_lim == p_high_lim:
-            self.p_high_lim = self.serialmessage(isPOWHIGHLIM)
-
-        if self.op_mode == op_mode:
-            self.op_mode = self.serialmessage(isLASOPMODE)
+        self.wlength = self.serialmessage(isWLENGTH).strip()
+        self.pow_level = self.serialmessage(isOUTPOWLEVEL).strip()
+        self.cur_level = self.serialmessage(isOUTCURLEVEL).strip()
+        self.p_low_lim = self.serialmessage(isPOWLOWLIM).strip()
+        self.p_high_lim = self.serialmessage(isPOWHIGHLIM).strip()
+        self.op_mode = self.serialmessage(isLASOPMODE).strip()
 
     def __str__(self):
         return f"Laser: Comms = {self.comms_on}, laser on ={self.is_on}, wavelength = {self.wlength}, power level = {self.power_level},\
@@ -81,43 +56,37 @@ class Laser (SerialConn):
         #self.serialread()
         self.is_on = "OFF"
 
-    def set_power(self, power, keep_in_cwp = True):
+    def set_power(self, power, keep_in_cwp=True, settle_timeout=5.0, tol=0.0002):
         """
-            Alternative power setting method: Sets laser power level. 
-            If keep_in_cwp=True, remains in CWP mode.
-            If keep_in_cwp=False, captures stabilized operating current and applies it to CWC mode.
-            """
-        # Ensure laser is in Constant Power mode to adjust optical output
-        if self.op_mode != "CWP":
+        Sets laser power level, expects mW.
+        If keep_in_cwp=True, remains in CWP mode.
+        If keep_in_cwp=False, captures stabilized operating current and applies it to CWC mode.
+        """
+        power_w = float(power) / 1000
+
+        # Always set power in CWP, where the setpoint is actually regulated
+        if self.serialmessage(isLASOPMODE).strip() != "CWP":
             self.serialmessage(LASOPMODEINTCWP)
-            self.op_mode = "CWP"
 
+        ack = self.serialmessage(f"{LASPOWLEVEL} {power_w:.5f}")
+        if "ERR" in ack:
+            raise ValueError(f"OBIS rejected power setpoint: {ack}")
 
-        # Send power setpoint
-        message = f"{LASPOWLEVEL} {power}"
-        self.serialmessage(message)
-
-        # Stabilization loop using absolute tolerance
-        tolerance = 5e-4
-        timeout = 10.0
-        start_time = time.time()
-
-        while True:
-            system_output = float(self.serialmessage(isOUTPOWLEVEL))
-            if abs(system_output - power) <= tolerance:
+        # Wait for the loop to settle instead of a fixed 0.5 s
+        t0 = time.time()
+        while time.time() - t0 < settle_timeout:
+            p = float(self.serialmessage(isOUTPOWLEVEL))
+            if abs(p - power_w) <= max(tol * power_w, 1e-5):
                 break
-            if time.time() - start_time > timeout:
-                raise TimeoutError(f"Laser power failed to stabilize within {timeout}s")
-            time.sleep(0.5)
+            time.sleep(0.2)
 
-        self.pow_level = system_output
-        self.cur_level = float(self.serialmessage(isOUTCURLEVEL))
-
+        # Only now freeze the current
         if not keep_in_cwp:
-            # Transfer operating current to CWC setpoint before switching modes
-            self.serialmessage(f"{LASCURLEVEL} {self.cur_level}")
             self.serialmessage(LASOPMODEINTCWC)
-            self.op_mode = self.serialmessage(isLASOPMODE)
+
+        self.op_mode = self.serialmessage(isLASOPMODE).strip()
+        self.pow_level = float(self.serialmessage(isOUTPOWLEVEL))
+        self.cur_level = float(self.serialmessage(isOUTCURLEVEL))
 
     @synchronized_method
     def get_all_status(self):

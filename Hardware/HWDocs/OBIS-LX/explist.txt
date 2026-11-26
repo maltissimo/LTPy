@@ -44,6 +44,7 @@ SOURce:AM:INTernal		                        Sets the laser operating mode to int
 SOURce:AM:EXTernal		                        Sets the laser operating mode to external modulation
 SOURce:AM:SOURce?		                        Queries the current operating mode of the laser
 SOURce:POWer:LEVel:IMMediate:AMPLitude	        Sets present laser power level
+SOURce:POWer:LEVel:IMMediate:AMPLitude?         Queries the present laser power level setting
 SOURce:AM:STATe		                            Turns the laser ON or OFF
 SOURce:AM:STATe?		                        Queries the current laser emission status
 SYSTem:CDRH		                                Enables or disables the CDRH laser emission delay

@@ -153,13 +153,13 @@ class Measurement():
         heights = np.array([])
         heights = np.cumtrapz(arrayX, arrayY, initial=0)
         return (heights)
-    def _measurement_diagnostics(self,
-                                 pos_forward,
-                                 pos_backward,
-                                 slopes_forward,
-                                 slopes_backward_rev,
-                                 ):
-
+    def _measurement_diagnostics(
+        self,
+        pos_forward,
+        pos_backward,
+        slopes_forward,
+        slopes_backward_rev,
+    ):
         pos_diff = pos_forward - pos_backward[::-1]
         print("Max positional discrepancy between FWD and BWD:", np.max(np.abs(pos_diff)))
 
@@ -169,20 +169,18 @@ class Measurement():
         fit_bwd, rad_bwd = MathUtils.my_fit(pos_backward[::-1], slopes_backward_rev, order=1)
         err_bwd = slopes_backward_rev - fit_bwd
 
-        rms_fwd = 1e6 * MathUtils.RMS(self.measurement.FOP_smoothing(err_fwd))
-        rms_bwd = 1e6 * MathUtils.RMS(self.measurement.FOP_smoothing(err_bwd))
+        rms_fwd = 1e6 * MathUtils.RMS(self.FOP_smoothing(err_fwd))
+        rms_bwd = 1e6 * MathUtils.RMS(self.FOP_smoothing(err_bwd))
 
         err_avg = 0.5 * (err_fwd + err_bwd)
-        rms_avg_detrended = 1e6 * MathUtils.RMS(self.measurement.FOP_smoothing(err_avg))
+        rms_avg_detrended = 1e6 * MathUtils.RMS(self.FOP_smoothing(err_avg))
 
-        print(f"\n--- DIAGNOSTICS ---")
+        print("\n--- DIAGNOSTICS ---")
         print(f"FWD Detrended RMS:     {rms_fwd:.3f} \u00B5rad (R = {rad_fwd / 1e6:.3f} m)")
         print(f"BWD Detrended RMS:     {rms_bwd:.3f} \u00B5rad (R = {rad_bwd / 1e6:.3f} m)")
         print(f"Avg of Detrended RMS:  {rms_avg_detrended:.3f} \u00B5rad")
         print(f"Max coordinate offset: {np.max(np.abs(pos_forward - pos_backward[::-1])):.2f} \u00B5m")
-        print(f"-------------------\n")
-        # =====================================================================
-        return
+        print("-------------------\n")
 
 
 class StabilityMeasurement():

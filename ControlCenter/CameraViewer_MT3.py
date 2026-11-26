@@ -217,7 +217,7 @@ class CamViewer(QMainWindow):
         intensity = MathUtils.compute_spot_intensity(ndarray= nparray2D,
                                                      fwhmX=fwhm_X,
                                                      fwhmY=fwhm_Y)
-        self.gui.intensity_label.setText(str(intensity))
+        self.gui.intensity_label.setText(f"{(intensity):.2e}")
 
     def add_grid(self, image):
         """

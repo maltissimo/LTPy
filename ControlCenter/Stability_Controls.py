@@ -7,6 +7,7 @@ from ControlCenter.Measurement import StabilityMeasurement
 from ControlCenter.MotorControls import MotorControls
 from Graphics.Base_Classes_graphics.Stability_GUI import *
 from ControlCenter.CameraViewer_MT3 import *
+from MathUtils import RMS
 from Hardware.Detector import Camera
 from Graphics.Base_Classes_graphics.RT_Dataplot import *
 from PyQt5.QtCore import pyqtSignal
@@ -158,16 +159,16 @@ class StabControls(QMainWindow):
             self.today = datetime.datetime.now().strftime("%H-%M_%Y%m%d")
 
         header = ""
-        header += f"Date of measurement: {self.today}  \n"
-        header += f"Nr of camera grabs per point: {str(self.nrofgrabs)} \n"
-        header += f"Camera exposure time per point: {str(self.camViewer.camera.camera.ExposureTime()) } [\u00B5sec]\n"
-        header += f"Total measurement duration: {str(self.minutes_duration)}\n"
-        header += f"Nr of measurement points + 1: {str(self.time_points)}\n"
-        header += f"Time interval used: {self.time_steps} second(s) \n"
-        header += f"Laser intensity preset: {str(float(self.laser.pow_level) * 1000)} [mW]\n\n\n"
-        cols = ["timestamp [s]", f"X carriage position [{MICRON}]", f"Y carriage position [{MICRON}]",
+        header += f"# Date of measurement: {self.today}  \n"
+        header += f"# Nr of camera grabs per point: {str(self.nrofgrabs)} \n"
+        header += f"# Camera exposure time per point: {str(self.camViewer.camera.camera.ExposureTime()) } [\u00B5sec]\n"
+        header += f"# Total measurement duration: {str(self.minutes_duration)}\n"
+        header += f"# Nr of measurement points + 1: {str(self.time_points)}\n"
+        header += f"# Time interval used: {self.time_steps} second(s) \n"
+        header += f"# Laser intensity preset: {str(float(self.laser.pow_level) * 1000)} [mW]\n\n\n"
+        cols = ["# timestamp [s]", f"X carriage position [{MICRON}]", f"Y carriage position [{MICRON}]",
                 f"Centroid X [{MICRON}]", f"Centroid Y [{MICRON}]"]
-        header += "\t".join(cols) + "\n"
+        header += "\t".join(cols) + "#\n"
         return header
 
     def pos_update(self):
@@ -377,8 +378,13 @@ class StabControls(QMainWindow):
 
         if msg_type == "final_plot_update":
             t, x, y, cx, cy = data["data"]
-            for name, v in zip(self.stab_names, (x, y, cx, cy)):
+            cxRMS = f"{RMS(cx):.2f} [{MICRON}]"
+            cyRMS = f"{RMS(cy):.2f} [{MICRON}]"
+            xRMS = f"{RMS(x):.2f} [{MICRON}]"
+            yRMS = f"{RMS(y):.2f} [{MICRON}]"
+            for name, v, rms in zip(self.stab_names, (x, y, cx, cy), (xRMS, yRMS, cxRMS, cyRMS)):
                 self.stab_plotters[name].updatePlot(self.series[name], t, v)
+                self.stab_plotters[name].setCustomLabel(rms)
 
         if msg_type == "meas_plots_update":
             t, x, y, cx, cy = data["data"]
